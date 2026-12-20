@@ -125,9 +125,6 @@ def create_status_bar(config: Config, state: StateManager) -> Panel:
     status_text.append("🕒 Last Download: ", style="bold")
     status_text.append(f"{last_info}   ", style="dim white")
 
-    status_text.append("🧹 Auto-cleanup: ", style="bold")
-    status_text.append(f"{config.cleanup_days} days   ", style="yellow")
-
     status_text.append("⚡ Parallel: ", style="bold")
     status_text.append(f"{config.max_parallel_downloads}", style="magenta")
 
