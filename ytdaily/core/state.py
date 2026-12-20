@@ -58,8 +58,6 @@ class StateManager:
                     self.config.browser = str(config_data.get("browser", "auto"))
                     self.config.force_ipv4 = bool(config_data.get("force_ipv4", False))
 
-                    if "cleanup_days" in config_data:
-                        self.config.cleanup_days = int(config_data["cleanup_days"])
                     if "filter_shorts" in config_data:
                         self.config.filter_shorts = bool(config_data["filter_shorts"])
                     if "max_parallel_downloads" in config_data:
@@ -104,7 +102,6 @@ class StateManager:
                 "max_resolution": self.config.max_resolution,
                 "browser": self.config.browser,
                 "force_ipv4": self.config.force_ipv4,
-                "cleanup_days": self.config.cleanup_days,
                 "filter_shorts": self.config.filter_shorts,
                 "max_parallel_downloads": self.config.max_parallel_downloads,
                 "resume_cache_days": self.config.resume_cache_days,
