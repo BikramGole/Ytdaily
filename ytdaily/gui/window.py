@@ -827,15 +827,11 @@ class SettingsPage(QWidget):
         self.parallel = QSpinBox()
         self.parallel.setRange(1, 10)
         self.parallel.setValue(self.config.max_parallel_downloads)
-        self.cleanup = QSpinBox()
-        self.cleanup.setRange(1, 3650)
-        self.cleanup.setValue(self.config.cleanup_days)
         self.filter_shorts = QCheckBox("Skip videos shorter than one minute")
         self.filter_shorts.setChecked(self.config.filter_shorts)
         form.addRow("Maximum resolution", self.resolution)
         form.addRow("Cookie browser", self.browser)
         form.addRow("Parallel downloads", self.parallel)
-        form.addRow("Retention days", self.cleanup)
         form.addRow("Shorts filter", self.filter_shorts)
         form.addRow(button("Save settings", self.save))
         return box
@@ -845,8 +841,7 @@ class SettingsPage(QWidget):
             f"engine    bestvideo[height<={self.resolution.currentText()}]+bestaudio/best"
             f" -> {self.config.output_format}\n"
             f"parallel  {self.parallel.value()} concurrent jobs"
-            f"   ·   shorts {'skipped' if self.filter_shorts.isChecked() else 'kept'}"
-            f"   ·   {self.cleanup.value()}-day retention\n"
+            f"   ·   shorts {'skipped' if self.filter_shorts.isChecked() else 'kept'}\n"
             f"video out {self.video_dir.text()}\n"
             f"audio out {self.audio_dir.text()}"
         )
@@ -875,7 +870,6 @@ class SettingsPage(QWidget):
             self.config.max_resolution = self.resolution.currentText()
             self.config.browser = self.browser.currentText()
             self.config.max_parallel_downloads = self.parallel.value()
-            self.config.cleanup_days = self.cleanup.value()
             self.config.filter_shorts = self.filter_shorts.isChecked()
             self.config.ensure_directories()
             self.config.validate()
