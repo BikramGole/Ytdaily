@@ -786,15 +786,11 @@ class SettingsWidget(QWidget):
         
         self.chk_shorts = QCheckBox("Filter Out Shorts (< 60 sec)")
         
-        self.spin_cleanup = QSpinBox()
-        self.spin_cleanup.setRange(1, 365)
-        
         cfg_form.addRow("Max Resolution:", self.combo_res)
         cfg_form.addRow("Initial Videos Per Channel:", self.spin_initial)
         cfg_form.addRow("Max Videos Checked Per Channel:", self.spin_max)
         cfg_form.addRow("Browser Cookies Source:", self.combo_browser)
         cfg_form.addRow("Shorts Filter:", self.chk_shorts)
-        cfg_form.addRow("Cleanup Videos Older Than (Days):", self.spin_cleanup)
         
         btn_save_cfg = QPushButton("💾 Save Settings")
         btn_save_cfg.setObjectName("BtnFilled")
@@ -818,7 +814,6 @@ class SettingsWidget(QWidget):
         if idx_br >= 0: self.combo_browser.setCurrentIndex(idx_br)
         
         self.chk_shorts.setChecked(cfg.filter_shorts)
-        self.spin_cleanup.setValue(cfg.cleanup_days)
 
     def save_settings(self):
         core = CoreDownloader()
@@ -828,7 +823,6 @@ class SettingsWidget(QWidget):
             max_videos=self.spin_max.value(),
             browser=self.combo_browser.currentText(),
             filter_shorts=self.chk_shorts.isChecked(),
-            cleanup_days=self.spin_cleanup.value()
         )
         QMessageBox.information(self, "Saved", "Configuration updated successfully!")
 
