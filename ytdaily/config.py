@@ -45,8 +45,7 @@ class Config:
     initial_videos_per_channel: int = 5
     max_videos_per_channel: int = 100
 
-    # Retention & filtering
-    cleanup_days: int = 60
+    # Filtering
     filter_shorts: bool = True
     ask_video_limit_per_channel: bool = False
     gap_check_limit: int = 10
@@ -128,10 +127,6 @@ class Config:
         if not (1 <= self.resume_cache_days <= 365):
             issues.append(f"Invalid resume_cache_days {self.resume_cache_days}. Resetting to 7.")
             self.resume_cache_days = 7
-
-        if not (1 <= self.cleanup_days <= 3650):
-            issues.append(f"Invalid cleanup_days {self.cleanup_days}. Resetting to 60.")
-            self.cleanup_days = 60
 
         if not (0 <= self.initial_videos_per_channel <= self.max_videos_per_channel):
             issues.append(f"Invalid initial_videos_per_channel {self.initial_videos_per_channel}. Resetting to 5.")
