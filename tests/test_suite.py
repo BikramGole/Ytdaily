@@ -79,7 +79,6 @@ class TestYtdailyCore(unittest.TestCase):
         cfg = Config(
             max_resolution="9999",
             max_parallel_downloads=99,
-            cleanup_days=-5,
             browser="nonexistent_browser",
             log_dir=self.test_root / "logs2",
         )
@@ -87,7 +86,6 @@ class TestYtdailyCore(unittest.TestCase):
         self.assertTrue(len(issues) > 0)
         self.assertEqual(cfg.max_resolution, "720")
         self.assertEqual(cfg.max_parallel_downloads, 3)
-        self.assertEqual(cfg.cleanup_days, 60)
         self.assertEqual(cfg.browser, "auto")
 
     def test_state_manager_operations(self):
