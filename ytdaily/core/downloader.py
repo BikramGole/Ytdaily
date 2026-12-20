@@ -90,37 +90,6 @@ class Downloader:
 
         return None
 
-    def cleanup_old_videos(self) -> int:
-        """Delete videos older than configured days from YT_feed directories."""
-        cleaned_count = 0
-        try:
-            cutoff_time = time.time() - (self.config.cleanup_days * 86400)
-            videos_dir = self.config.base_video_dir.parent
-            yt_feed_dirs = list(videos_dir.glob("YT_feed*"))
-
-            for directory in yt_feed_dirs:
-                if directory.is_dir():
-                    for file_path in directory.glob("*"):
-                        if file_path.is_file():
-                            try:
-                                if file_path.stat().st_mtime < cutoff_time:
-                                    file_path.unlink()
-                                    cleaned_count += 1
-                                    self.logger.info(f"🧹 Deleted old file: {file_path.name}")
-                            except Exception as e:
-                                self.logger.warning(f"⚠️ Could not delete {file_path}: {e}")
-
-            if cleaned_count > 0:
-                console.print(
-                    f"[warning]🧹 Cleaned up {cleaned_count} videos older than {self.config.cleanup_days} days[/warning]"
-                )
-                send_notification("Cleanup Complete", f"Removed {cleaned_count} old videos")
-
-        except Exception as e:
-            self.logger.error(f"❌ Error during video cleanup: {e}")
-
-        return cleaned_count
-
     def cleanup_empty_directories(self) -> None:
         """Clean up empty YT_feed directories that might have been created."""
         try:
