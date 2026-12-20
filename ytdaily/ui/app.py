@@ -112,7 +112,6 @@ class YtdailyApp:
     def run_auto_download(self) -> None:
         """Execute the automatic background or CLI download workflow."""
         start_time = time.time()
-        self.downloader.cleanup_old_videos()
 
         console.print("")
         console.print(Rule("[bold blue]🚀 Starting Ytdaily Auto Download Engine[/bold blue]"))
@@ -125,7 +124,6 @@ class YtdailyApp:
         stats_text.append(f"👀 Monitoring: {len(self.state.channels)} channels, {len(self.state.playlists)} playlists\n", style="green")
         stats_text.append(f"⚡ Parallel: {self.config.max_parallel_downloads} simultaneous streams\n", style="bold")
         stats_text.append(f"🔄 Resume: Enabled ({self.config.resume_cache_days} days)\n")
-        stats_text.append(f"🧹 Auto-cleanup: {self.config.cleanup_days} days\n")
         if self.config.filter_shorts:
             stats_text.append("⏱️  Shorts Filter: Enabled (<60s skipped)", style="green")
 
