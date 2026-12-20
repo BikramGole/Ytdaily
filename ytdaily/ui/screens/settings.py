@@ -45,16 +45,15 @@ def manage_settings(config: Config, state: StateManager) -> None:
         table.add_row("7", "🍪 Browser for cookies", browser_disp, "auto, " + ", ".join(SUPPORTED_BROWSERS) + ", none")
         table.add_row("8", "📁 Video Directory", str(config.base_video_dir), "Valid directory path")
         table.add_row("9", "🎧 Audio Directory", str(config.base_audio_dir), "Valid directory path")
-        table.add_row("10", "🧹 Video Retention Days", f"{config.cleanup_days} days", "1 - 3650")
-        table.add_row("11", "⏱️ Filter Shorts (<60s)", "ENABLED" if config.filter_shorts else "DISABLED", "Toggle")
-        table.add_row("12", "🌐 Force IPv4 (fix IPv6 timeouts)", "ENABLED" if config.force_ipv4 else "DISABLED", "Toggle")
+        table.add_row("10", "⏱️ Filter Shorts (<60s)", "ENABLED" if config.filter_shorts else "DISABLED", "Toggle")
+        table.add_row("11", "🌐 Force IPv4 (fix IPv6 timeouts)", "ENABLED" if config.force_ipv4 else "DISABLED", "Toggle")
 
         console.print(table)
         console.print("")
 
         choice = ask_choice(
-            "Select setting to modify (1-12, 0 to back)",
-            choices=["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "0", "q", "b"],
+            "Select setting to modify (1-11, 0 to back)",
+            choices=["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "0", "q", "b"],
             show_choices=False,
         )
 
@@ -153,22 +152,12 @@ def manage_settings(config: Config, state: StateManager) -> None:
                 console.print(f"[bold red]❌ Invalid directory path: {e}[/bold red]")
 
         elif choice == "10":
-            config.cleanup_days = ask_int(
-                "Enter video retention days",
-                default=config.cleanup_days,
-                min_val=1,
-                max_val=3650,
-            )
-            state.save_config()
-            console.print(f"[bold green]✅ Retention days set to: {config.cleanup_days}[/bold green]")
-
-        elif choice == "11":
             config.filter_shorts = not config.filter_shorts
             status = "ENABLED" if config.filter_shorts else "DISABLED"
             state.save_config()
             console.print(f"[bold green]✅ Shorts filter: {status}[/bold green]")
 
-        elif choice == "12":
+        elif choice == "11":
             config.force_ipv4 = not config.force_ipv4
             status = "ENABLED" if config.force_ipv4 else "DISABLED"
             state.save_config()
