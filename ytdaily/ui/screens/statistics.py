@@ -41,7 +41,6 @@ def show_statistics(config: Config, state: StateManager) -> None:
     config_table.add_row("🍪 Browser Cookies", browser_disp)
     config_table.add_row("🔄 Resume Cache Days", f"{config.resume_cache_days} days")
     config_table.add_row("✅ First Run Completed", "No (First run pending)" if state.is_first_run() else "Yes")
-    config_table.add_row("🧹 Video Retention", f"{config.cleanup_days} days")
     config_table.add_row("⏱️ Shorts Filter", "Enabled (<60s skipped)" if config.filter_shorts else "Disabled")
 
     console.print(Panel(config_table, title="[bold blue]Active Configuration[/bold blue]", border_style="blue", box=box.ROUNDED))
