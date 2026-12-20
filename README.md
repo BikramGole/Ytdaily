@@ -59,7 +59,6 @@ Ytdaily features universal video and audio extraction powered by `yt-dlp`:
 - 🍪 **Seamless Browser Authentication**: Auto-detects session cookies from Brave, Chrome, Chromium, Firefox, Edge, Opera, or Vivaldi.
 - 📻 **Podcast Automation**: Automatically converts monitored audio feeds into pristine 320kbps MP3s with embedded album art.
 - 🧠 **Smart Gap Detection**: JSON-backed state tracking keeps an exact history of every video encountered to ensure zero duplicate downloads.
-- 🧹 **Self-Cleaning Retention**: Configurable auto-cleanup automatically purges files older than your retention policy (default: 60 days).
 - 🎨 **Dual Interface**: Switch effortlessly between the Catppuccin Mocha PySide6 desktop application and the rich command-line TUI.
 
 ---
@@ -197,7 +196,6 @@ Ytdaily stores its configuration in `config.json` inside your application direct
 | :--- | :---: | :--- |
 | `max_resolution` | `720` | Target maximum video resolution (`360`, `480`, `720`, `1080`, `1440`, `2160`) |
 | `max_parallel_downloads` | `3` | Number of simultaneous concurrent download streams |
-| `cleanup_days` | `60` | Days to keep videos before automatic cleanup |
 | `filter_shorts` | `true` | Skip vertical shorts (< 60 seconds) during automatic feed scans |
 | `browser` | `auto` | Browser to extract authentication cookies from (`chrome`, `firefox`, `brave`, `edge`, etc.) |
 
