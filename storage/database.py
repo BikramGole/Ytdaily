@@ -247,7 +247,6 @@ _DEFAULT_SETTINGS: Dict[str, str] = {
     "cookies_file": "",
     "custom_ytdlp_args": "",
     "filter_shorts": "true",
-    "cleanup_days": "60",
     "browser": "auto",
 }
 
