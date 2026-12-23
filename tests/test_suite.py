@@ -169,9 +169,10 @@ class TestYtdailyCore(unittest.TestCase):
         )
         self.assertNotIn("--cookies-from-browser", anon_cmd)
 
-        self.assertTrue(Downloader._is_format_unavailable_error("ERROR: Requested format is not available"))
-        self.assertTrue(Downloader._is_format_unavailable_error("ERROR: No video formats found!"))
-        self.assertFalse(Downloader._is_format_unavailable_error("network error"))
+        self.assertTrue(Downloader._should_retry_anonymously("ERROR: Requested format is not available"))
+        self.assertTrue(Downloader._should_retry_anonymously("ERROR: No video formats found!"))
+        self.assertTrue(Downloader._should_retry_anonymously("ERROR: NLwy0KCpJIs: The page needs to be reloaded."))
+        self.assertFalse(Downloader._should_retry_anonymously("network error"))
 
     def test_multi_platform_command_generation(self):
         non_yt_urls = [
