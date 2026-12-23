@@ -151,6 +151,28 @@ class TestYtdailyCore(unittest.TestCase):
         selected_index = playlist_cmd.index("--playlist-items")
         self.assertEqual(playlist_cmd[selected_index + 1], "1,3")
 
+    def test_cookie_fallback_arguments(self):
+        cfg = Config(
+            base_video_dir=self.test_root / "Videos",
+            base_audio_dir=self.test_root / "Music",
+            base_playlist_dir=self.test_root / "Playlists",
+            base_podcast_dir=self.test_root / "Podcasts",
+            log_dir=self.test_root / "logs_cookie",
+            browser="firefox",
+        )
+        yt_url = "https://youtube.com/watch?v=12345"
+        self.assertIn("--cookies-from-browser", cfg.get_cookie_args_for_url(yt_url))
+        self.assertEqual(cfg.get_cookie_args_for_url(yt_url, allow_cookies=False), [])
+
+        anon_cmd = build_audio_download_command(
+            cfg, yt_url, cfg.current_audio_dir, allow_cookies=False,
+        )
+        self.assertNotIn("--cookies-from-browser", anon_cmd)
+
+        self.assertTrue(Downloader._is_format_unavailable_error("ERROR: Requested format is not available"))
+        self.assertTrue(Downloader._is_format_unavailable_error("ERROR: No video formats found!"))
+        self.assertFalse(Downloader._is_format_unavailable_error("network error"))
+
     def test_multi_platform_command_generation(self):
         non_yt_urls = [
             "https://www.tiktok.com/@user/video/1234567890",
@@ -337,6 +359,36 @@ class TestBracketTitleGlobSafety(unittest.TestCase):
 
         can_resume, percent = self.downloader.check_existing_download({"id": "abc", "title": "Plain Video"}, "video")
         self.assertEqual((can_resume, percent), (True, 50))
+
+    def test_anonymous_fallback_survives_subtitle_retry(self):
+        self.config.browser = "firefox"
+        video = {
+            "id": "abc",
+            "url": "https://www.youtube.com/watch?v=abc",
+            "title": "Banned Book Breakdown #1: Animal Farm",
+        }
+        attempts = []
+
+        def fake_execute(cmd, *args, **kwargs):
+            attempts.append(cmd)
+            if len(attempts) == 1:
+                return False, "abc", "ERROR: Requested format is not available"
+            if len(attempts) == 2:
+                return False, "abc", "ERROR: Unable to download subtitles: HTTP Error 429"
+            return True, "abc", ""
+
+        with patch.object(self.downloader.scanner, "check_subtitles_available", return_value=True), \
+                patch.object(self.downloader, "_execute_download", side_effect=fake_execute), \
+                patch.object(self.downloader, "_save_download_success"):
+            ok, _ = self.downloader.download_video(video, "Desi Philosopher", show_console=False)
+
+        self.assertTrue(ok)
+        self.assertEqual(len(attempts), 3)
+        self.assertIn("--cookies-from-browser", attempts[0])
+        self.assertNotIn("--cookies-from-browser", attempts[1])
+        self.assertNotIn("--cookies-from-browser", attempts[2])
+        self.assertIn("--embed-subs", attempts[1])
+        self.assertNotIn("--embed-subs", attempts[2])
 
 
 class TestCorruptedStateFileRecovery(unittest.TestCase):
