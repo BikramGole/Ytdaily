@@ -81,6 +81,7 @@ def build_video_download_command(
     output_dir: Path,
     skip_subs: bool = False,
     resume: bool = False,
+    allow_cookies: bool = True,
 ) -> List[str]:
     """Build the yt-dlp command for video downloads."""
     output_template = str(output_dir / "%(title)s.%(ext)s")
@@ -88,7 +89,7 @@ def build_video_download_command(
         "yt-dlp",
         "-f", f"bestvideo[height<={config.max_resolution}]+bestaudio/best[height<={config.max_resolution}]/bestvideo+bestaudio/best",
         "--merge-output-format", "mp4",
-        *config.get_cookie_args_for_url(video_url),
+        *config.get_cookie_args_for_url(video_url, allow_cookies=allow_cookies),
         *config.get_network_args(),
         "--no-cache-dir",
         "--no-part",
@@ -140,6 +141,7 @@ def build_audio_download_command(
     video_url: str,
     output_dir: Path,
     resume: bool = False,
+    allow_cookies: bool = True,
 ) -> List[str]:
     """Build the yt-dlp command for 320kbps MP3 audio downloads."""
     output_template = str(output_dir / "%(title)s.%(ext)s")
@@ -149,7 +151,7 @@ def build_audio_download_command(
         "--extract-audio",
         "--audio-format", "mp3",
         "--audio-quality", "320K",
-        *config.get_cookie_args_for_url(video_url),
+        *config.get_cookie_args_for_url(video_url, allow_cookies=allow_cookies),
         *config.get_network_args(),
         "--no-cache-dir",
         "--no-part",
