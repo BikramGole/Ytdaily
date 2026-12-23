@@ -90,6 +90,21 @@ class Downloader:
 
         return None
 
+    @staticmethod
+    def _is_format_unavailable_error(error_msg: str) -> bool:
+        """Detect YouTube responses that only happen when no media format is exposed."""
+        lowered = (error_msg or "").lower()
+        markers = (
+            "requested format is not available",
+            "no video formats found",
+            "no formats found",
+            "only images are available",
+            "sabr",
+            "n challenge solving failed",
+            "some formats may be missing",
+        )
+        return any(marker in lowered for marker in markers)
+
     def cleanup_empty_directories(self) -> None:
         """Clean up empty YT_feed directories that might have been created."""
         try:
@@ -246,11 +261,15 @@ class Downloader:
         output_dir = self.config.current_audio_dir if is_audio else self.config.current_video_dir
 
         # Helper to execute download
-        def run_attempt(skip_subs: bool, do_resume: bool) -> Tuple[bool, str, str]:
+        def run_attempt(skip_subs: bool, do_resume: bool, allow_cookies: bool = True) -> Tuple[bool, str, str]:
             if is_audio:
-                cmd = build_audio_download_command(self.config, video_url, output_dir, resume=do_resume)
+                cmd = build_audio_download_command(
+                    self.config, video_url, output_dir, resume=do_resume, allow_cookies=allow_cookies,
+                )
             else:
-                cmd = build_video_download_command(self.config, video_url, output_dir, skip_subs=skip_subs, resume=do_resume)
+                cmd = build_video_download_command(
+                    self.config, video_url, output_dir, skip_subs=skip_subs, resume=do_resume, allow_cookies=allow_cookies,
+                )
             return self._execute_download(
                 cmd,
                 video_info,
@@ -264,19 +283,40 @@ class Downloader:
                 timeout=self.config.download_timeout,
             )
 
+        allow_cookies = True
         success, vid_id, error_msg = run_attempt(skip_subs=not has_subtitles, do_resume=resume)
 
-        # Retry without subtitles if subtitle 429/error detected
+        # YouTube sometimes hides all formats from a logged-in session (SABR-only
+        # experiment). Retry anonymously so public videos still download.
+        if (
+            not success
+            and self.config.get_cookie_args_for_url(video_url)
+            and self._is_format_unavailable_error(error_msg)
+        ):
+            if not progress and show_console:
+                console.print("   [warning]⚠️ No formats available with cookies, retrying anonymously...[/warning]")
+            allow_cookies = False
+            success, vid_id, error_msg = run_attempt(
+                skip_subs=not has_subtitles, do_resume=resume, allow_cookies=False,
+            )
+
+        # Retry without subtitles if subtitle 429/error detected. Keep the cookie
+        # mode from the previous attempt: switching back to cookies would hit the
+        # same format-unavailable error that forced the anonymous fallback.
         if not success and has_subtitles and ("subtitles" in error_msg.lower() or "429" in error_msg):
             if not progress and show_console:
                 console.print("   [warning]⚠️ Subtitle error detected, retrying without subtitles...[/warning]")
-            success, vid_id, error_msg = run_attempt(skip_subs=True, do_resume=resume)
+            success, vid_id, error_msg = run_attempt(
+                skip_subs=True, do_resume=resume, allow_cookies=allow_cookies,
+            )
 
         # Retry clean if HTTP 416 (corrupted cache)
         if not success and "416" in error_msg:
             if not progress and show_console:
                 console.print("   [warning]⚠️ Cache error detected (HTTP 416), retrying clean...[/warning]")
-            success, vid_id, _ = run_attempt(skip_subs=True, do_resume=False)
+            success, vid_id, _ = run_attempt(
+                skip_subs=True, do_resume=False, allow_cookies=allow_cookies,
+            )
 
         if success:
             if has_subtitles and not is_audio:
