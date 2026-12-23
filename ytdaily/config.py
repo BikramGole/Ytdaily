@@ -101,8 +101,15 @@ class Config:
             return ["--cookies-from-browser", browser]
         return []
 
-    def get_cookie_args_for_url(self, url: str = "") -> List[str]:
-        """Only use browser cookies for YouTube; other platforms download anonymously."""
+    def get_cookie_args_for_url(self, url: str = "", allow_cookies: bool = True) -> List[str]:
+        """Only use browser cookies for YouTube; other platforms download anonymously.
+
+        ``allow_cookies=False`` forces an anonymous request so callers can retry
+        when YouTube rejects an authenticated session (for example the SABR-only
+        experiment, which hides every downloadable format from logged-in users).
+        """
+        if not allow_cookies:
+            return []
         if url and not re.search(r"(?:youtube\.com|youtu\.be|youtube-nocookie\.com)", url, re.IGNORECASE):
             return []
         return self.get_cookie_args()
