@@ -91,8 +91,8 @@ class Downloader:
         return None
 
     @staticmethod
-    def _is_format_unavailable_error(error_msg: str) -> bool:
-        """Detect YouTube responses that only happen when no media format is exposed."""
+    def _should_retry_anonymously(error_msg: str) -> bool:
+        """Detect YouTube extraction errors that may succeed without cookies."""
         lowered = (error_msg or "").lower()
         markers = (
             "requested format is not available",
@@ -102,6 +102,7 @@ class Downloader:
             "sabr",
             "n challenge solving failed",
             "some formats may be missing",
+            "page needs to be reloaded",
         )
         return any(marker in lowered for marker in markers)
 
@@ -291,7 +292,7 @@ class Downloader:
         if (
             not success
             and self.config.get_cookie_args_for_url(video_url)
-            and self._is_format_unavailable_error(error_msg)
+            and self._should_retry_anonymously(error_msg)
         ):
             if not progress and show_console:
                 console.print("   [warning]⚠️ No formats available with cookies, retrying anonymously...[/warning]")
