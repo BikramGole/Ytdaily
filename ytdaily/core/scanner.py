@@ -261,63 +261,81 @@ class Scanner:
             return []
 
     def get_video_info(self, video_url: str) -> Optional[Dict[str, Any]]:
-        """Fetch metadata for a single video (used for live preview before download)."""
-        try:
-            cmd = [
-                "yt-dlp",
-                "--dump-json",
-                "--no-playlist",
-                "--no-warnings",
-                *self.config.get_cookie_args_for_url(video_url),
-                *self.config.get_network_args(),
-                video_url,
-            ]
-            result = self._run_yt_dlp(cmd, timeout=30, check=False)
-            if result.returncode == 0 and result.stdout.strip():
-                data = json.loads(result.stdout.strip().split("\n")[0])
-                duration = data.get("duration") or data.get("duration_seconds") or 0
-                if not duration:
-                    duration = self._probe_duration(data)
-                description = (data.get("description") or "").strip()
-                title = (data.get("title") or "").strip()
-                generic_title = re.match(
-                    r"^(?:video|reel|post|photo|instagram video|instagram reel)\s+by\s+",
-                    title,
-                    re.IGNORECASE,
-                )
-                if (not title or generic_title) and description:
-                    caption = next((line.strip() for line in description.splitlines() if line.strip()), "")
-                    if caption:
-                        title = caption
-                if not title:
-                    title = f"Video {data.get('id', '')}"
-                if len(title) > 120:
-                    title = title[:117].rstrip() + "…"
-                uploader = data.get("uploader") or data.get("channel") or data.get("creator") or data.get("uploader_id") or "Unknown"
-                resolved_url = data.get("webpage_url") or data.get("url") or video_url
-                return {
-                    "id": str(data.get("id", "")),
-                    "title": title,
-                    "description": description,
-                    "uploader": uploader,
-                    "duration": duration,
-                    "duration_formatted": format_duration(duration) if duration else "Unknown",
-                    "thumbnail": data.get("thumbnail") or (data.get("thumbnails")[-1].get("url") if data.get("thumbnails") else ""),
-                    "view_count": data.get("view_count", 0),
-                    "upload_date": data.get("upload_date", ""),
-                    "url": resolved_url,
-                }
-            else:
+        """Fetch metadata for a single video (used for live preview before download).
+
+        YouTube occasionally hides every format from an authenticated session
+        (the SABR-only experiment). When the cookie-backed query fails, retry
+        anonymously before giving up so public videos still resolve.
+        """
+        use_cookies = bool(self.config.get_cookie_args_for_url(video_url))
+        cookie_attempts = [True, False] if use_cookies else [False]
+        self.last_query_error = ""
+
+        for allow_cookies in cookie_attempts:
+            try:
+                cmd = [
+                    "yt-dlp",
+                    "--dump-json",
+                    "--no-playlist",
+                    "--no-warnings",
+                    *self.config.get_cookie_args_for_url(video_url, allow_cookies=allow_cookies),
+                    *self.config.get_network_args(),
+                    video_url,
+                ]
+                result = self._run_yt_dlp(cmd, timeout=30, check=False)
+                if result.returncode == 0 and result.stdout.strip():
+                    data = json.loads(result.stdout.strip().split("\n")[0])
+                    return self._build_video_info(data, video_url)
+
                 detail = (result.stderr or result.stdout or "").strip().splitlines()
                 self.last_query_error = detail[-1][:300] if detail else f"yt-dlp exited with code {result.returncode}"
                 self.logger.warning(f"⚠️ Could not fetch video info for {video_url}: {self.last_query_error}")
-        except subprocess.TimeoutExpired:
-            self.last_query_error = "Query timed out after 30 seconds"
-            self.logger.warning(f"⚠️ Could not fetch video info for {video_url}: {self.last_query_error}")
-        except Exception as e:
-            self.last_query_error = str(e)[:300]
-            self.logger.warning(f"⚠️ Could not fetch video info for {video_url}: {e}")
+            except subprocess.TimeoutExpired:
+                self.last_query_error = "Query timed out after 30 seconds"
+                self.logger.warning(f"⚠️ Could not fetch video info for {video_url}: {self.last_query_error}")
+            except Exception as e:
+                self.last_query_error = str(e)[:300]
+                self.logger.warning(f"⚠️ Could not fetch video info for {video_url}: {e}")
+
+            if allow_cookies and len(cookie_attempts) > 1:
+                self.logger.info(f"🔄 Retrying video info without cookies for {video_url}")
+
         return None
+
+    def _build_video_info(self, data: Dict[str, Any], video_url: str) -> Dict[str, Any]:
+        """Normalize yt-dlp metadata into the preview/download info shape."""
+        duration = data.get("duration") or data.get("duration_seconds") or 0
+        if not duration:
+            duration = self._probe_duration(data)
+        description = (data.get("description") or "").strip()
+        title = (data.get("title") or "").strip()
+        generic_title = re.match(
+            r"^(?:video|reel|post|photo|instagram video|instagram reel)\s+by\s+",
+            title,
+            re.IGNORECASE,
+        )
+        if (not title or generic_title) and description:
+            caption = next((line.strip() for line in description.splitlines() if line.strip()), "")
+            if caption:
+                title = caption
+        if not title:
+            title = f"Video {data.get('id', '')}"
+        if len(title) > 120:
+            title = title[:117].rstrip() + "…"
+        uploader = data.get("uploader") or data.get("channel") or data.get("creator") or data.get("uploader_id") or "Unknown"
+        resolved_url = data.get("webpage_url") or data.get("url") or video_url
+        return {
+            "id": str(data.get("id", "")),
+            "title": title,
+            "description": description,
+            "uploader": uploader,
+            "duration": duration,
+            "duration_formatted": format_duration(duration) if duration else "Unknown",
+            "thumbnail": data.get("thumbnail") or (data.get("thumbnails")[-1].get("url") if data.get("thumbnails") else ""),
+            "view_count": data.get("view_count", 0),
+            "upload_date": data.get("upload_date", ""),
+            "url": resolved_url,
+        }
 
     def _probe_duration(self, data: Dict[str, Any]) -> int:
         """Best-effort duration via ffprobe for extractors that omit it (e.g. Instagram)."""
